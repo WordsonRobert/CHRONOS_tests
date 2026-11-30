@@ -1,0 +1,695 @@
+"""Stage 10: plasmode simulation harness (pilot).
+
+Each dataset is generated from the real cohorts, with known static and stage-varying edges:
+  1. Truth: the CPSS-stable support from Stage 4 (pi_mean >= threshold), refit as a precision
+     matrix Omega on that support only (covariance selection, Hastie-Tibshirani-Friedman 17.3).
+  2. Stage effects: K planted edges (half on the top hub, half not) with
+     Omega_ij(s) = Omega_ij + Delta (s - 3), Delta set so the partial correlation changes by
+     d_rho across Braak 1-5; PD is checked at s = 1..5 and Delta shrunk if needed.
+  3. Composition decoy: u(s) falls with stage and its spread grows with stage; it loads on up to
+     `simulate.decoy.n` proteins drawn only from proteins that are not an endpoint of any planted
+     static or stage-varying edge (hubs included); see config.yaml. A noisy proxy u_obs is the "cell score" adjusted for at T1.
+  4. Latent factors: k static factors with random loadings x `latent` strength.
+  5. Marginals and missingness: Gaussian copula -> each cohort's real empirical quantiles;
+     whole missingness rows copied from real people in the same cohort and Braak stage.
+  6. Design: real n, cohort mix, roles and Braak distribution per cohort, x n_mult.
+Then Stage 4 (analytic, no bootstrap/CPSS) and Stage 6 run unchanged, and are scored.
+
+  python -m chronos2.simulate --pilot --jobs 10 --reps 30
+"""
+import os
+
+BLAS_VARS = ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS")
+for _v in BLAS_VARS:                     # one BLAS thread per worker; set before numpy is imported
+    os.environ[_v] = "1"
+
+import argparse
+import itertools
+import sys
+import time
+from concurrent.futures import ProcessPoolExecutor, as_completed
+
+import numpy as np
+import pandas as pd
+from scipy.stats import norm
+
+from . import adjust, config as C, ggm, harmonise, meta, stage_tests
+from .missing import pairwise_cov
+from .provenance import meta_block, read_parquet, write_parquet
+
+BRAAK_RANGE = (1, 5)
+
+
+# --------------------------------------------------------------------------- truth
+def covariance_selection(S, support, n_iter=200, tol=1e-8):
+    """MLE of Sigma with Sigma^-1 zero off `support` (HTF Algorithm 17.1, no penalty)."""
+    p = len(S)
+    W = S.copy()
+    for _ in range(n_iter):
+        W_old = W.copy()
+        for j in range(p):
+            o = np.r_[0:j, j + 1:p]
+            nz = o[support[j, o]]
+            beta = np.zeros(p - 1)
+            if len(nz):
+                idx = np.searchsorted(o, nz)
+                beta[idx] = np.linalg.solve(W[np.ix_(nz, nz)], S[nz, j])
+            w12 = W[np.ix_(o, o)] @ beta
+            W[o, j] = w12
+            W[j, o] = w12
+        if np.abs(W - W_old).max() < tol:
+            break
+    return W, np.linalg.inv(W)
+
+
+def partial_from_precision(Om):
+    d = np.sqrt(np.diag(Om))
+    R = -Om / np.outer(d, d)
+    np.fill_diagonal(R, 1.0)
+    return R
+
+
+class World:
+    """Everything a dataset is generated from: truth, real marginals, masks, design."""
+
+    def __init__(self, cfg, tier="T0", truth="fdr", pi_threshold=0.9, seed=0, truth_shrink=None):
+        """truth="fdr": support = pooled q_fdr < cfg fdr (pilot default; at T0 the spec's
+        truth="cpss" rule, pi_mean >= pi_threshold, leaves only ~5 edges)."""
+        persons, _ = read_parquet(C.path(cfg, "work") / "persons.parquet")
+        persons = persons[persons.role != "lockbox"]            # the pilot never sees the lockbox
+        edges, _ = read_parquet(C.path(cfg, "out") / f"edges_{tier}.parquet")
+        self.cfg = cfg
+        prot = {}
+        for c in sorted(persons.cohort.unique()):
+            X, _ = read_parquet(C.path(cfg, "work") / f"prot_{c}.parquet")
+            prot[c] = X.loc[X.index.intersection(persons.index)]
+        # common protein set: in every cohort's network at the real missingness
+        panel = [g for g in cfg["panel"]
+                 if all(g in X.columns and X[g].isna().mean() <= cfg["missing"]["max_frac_network"]
+                        for X in prot.values())]
+        self.panel = panel
+        p = len(panel)
+        pos = {g: i for i, g in enumerate(panel)}
+        keep = (edges.q_fdr < cfg["fdr"]) if truth == "fdr" else (edges.pi_mean >= pi_threshold)
+        stable = edges[keep & edges.protein_a.isin(pos) & edges.protein_b.isin(pos)]
+        sup = np.eye(p, dtype=bool)
+        for a, b in zip(stable.protein_a, stable.protein_b):
+            sup[pos[a], pos[b]] = sup[pos[b], pos[a]] = True
+        self.support = sup
+        # truth fitted on the discovery cohort's scaled residual correlation
+        Xd = harmonise.scale_within(prot["Diverse"][panel])
+        S, _, _ = pairwise_cov(Xd.values - np.nanmean(Xd.values, 0))
+        S = ggm.cov_to_corr(S)
+        # sensitivity option: shrink the real correlation toward I before fitting the truth (default 0)
+        self.truth_shrink = float(cfg["simulate"]["truth_shrink"] if truth_shrink is None else truth_shrink)
+        S = (1 - self.truth_shrink) * S + self.truth_shrink * np.eye(len(S))
+        _, Om = covariance_selection(S, sup)
+        self.Omega = Om
+        self.rho = partial_from_precision(Om)
+        # marginal-correlation ceiling per pair: max(simulate.max_marginal_r, base-truth r + base_r_headroom),
+        # so a pair already near the ceiling in the real Diverse data can still move a little
+        Sg = np.linalg.inv(Om)
+        dd = np.sqrt(np.diag(Sg))
+        r0 = np.abs(Sg / np.outer(dd, dd))
+        sim = cfg["simulate"]
+        self.r_ceiling = np.maximum(sim["max_marginal_r"], r0 + sim["base_r_headroom"])
+        np.fill_diagonal(self.r_ceiling, 1.0 + 1e-9)
+        hi = np.argwhere(np.triu(self.r_ceiling > sim["max_marginal_r"], 1))
+        self.r_ceiling_note = [f"{panel[i]}-{panel[j]} base r {r0[i, j]:.3f} -> ceiling {self.r_ceiling[i, j]:.3f}"
+                               for i, j in hi]
+        self.n_edges = int(np.triu(sup, 1).sum())
+        # real marginals, masks, design
+        self.cohorts = {}
+        for c, X in prot.items():
+            pc = persons.loc[X.index]
+            Z = harmonise.scale_within(X[panel])
+            self.cohorts[c] = dict(
+                marg=[np.sort(Z[g].dropna().values) for g in panel],
+                mask=Z.isna().values, braak=pc.braak.values.astype(float),
+                apoe4=pc.apoe4.values.astype(float), role=pc.role.values)
+        deg = np.triu(sup, 1).sum(0) + np.triu(sup, 1).sum(1)
+        dc = cfg["simulate"]["decoy"]
+        self.hubs = [int(i) for i in np.argsort(-deg, kind="stable")[:dc["n_hubs"]]]
+        self.hub = self.hubs[0]                       # hub edges are planted on this protein
+        # Decoy rule (config simulate.decoy): never a hub and never an endpoint of a planted
+        # stage-varying edge. Static-edge proteins are eligible. Decoys are drawn first (fixed seed);
+        # pick_edges then plants stage changes only on edges that avoid them.
+        eligible = np.setdiff1d(np.arange(p), self.hubs)
+        if len(eligible) < dc["min"]:
+            raise RuntimeError(f"only {len(eligible)} eligible decoy proteins; need >= {dc['min']}")
+        k = min(dc["n"], len(eligible))
+        drng = np.random.default_rng(C.seed(cfg, "decoy", dc["seed"]))
+        self.decoy = np.sort(drng.choice(eligible, k, replace=False))
+        dset = set(self.decoy.tolist())
+        # tested decoy pairs: prefer a pair with a static edge (where a composition trend can fake a
+        # stage-varying partial correlation), then one without
+        pairs = list(itertools.combinations(self.decoy.tolist(), 2))
+        with_e = [e for e in pairs if sup[e]]
+        without = [e for e in pairs if not sup[e]]
+        self.decoy_pairs = (with_e[:1] + without[:1] + with_e[1:] + without[1:])[:2]
+        n_static = int(sum((sup[i].sum() - 1) > 0 for i in self.decoy))
+        self.decoy_note = (f"{k} decoys ({len(eligible)} eligible, {dc['n']} wanted; {n_static} have static "
+                           f"edges; tested pairs: {['%s-%s (%s)' % (panel[i], panel[j], 'static edge' if sup[i, j] else 'no edge') for i, j in self.decoy_pairs]})")
+        assert not dset & set(self.hubs), "decoy is a hub"
+
+    # ---- which edges get planted / tested
+    def pick_edges(self, k_diff, rng, hub_frac=None):
+        """hub_frac=None: k_diff // 2 hub edges; otherwise each planted edge is a hub edge w.p. hub_frac."""
+        iu = np.triu_indices(len(self.panel), 1)
+        dset = set(self.decoy.tolist())
+        E = [(i, j) for i, j in zip(*iu) if self.support[i, j] and not set((i, j)) & dset]
+        hub = [e for e in E if self.hub in e]
+        non = [e for e in E if not set(e) & set(self.hubs)]
+        rng.shuffle(hub); rng.shuffle(non)
+        kh = min(k_diff // 2 if hub_frac is None else int(rng.binomial(k_diff, hub_frac)), len(hub))
+        changed = hub[:kh] + non[:k_diff - kh]
+        rng.shuffle(changed)       # planting order decides who gets the PD budget; hub edges get no priority
+        nulls = non[k_diff - kh:][:4]
+        assert not set().union(*map(set, changed)) & dset, "decoy on a planted stage-varying edge"
+        return dict(changed=changed, hub=set(hub[:kh]), null=nulls, decoy=list(self.decoy_pairs))
+
+
+EDGE_KINDS = ("changed_hub", "changed_nonhub", "null", "decoy")
+
+
+class DatasetRejected(Exception):
+    pass
+
+
+def omega_of_s(world, changed, d_rho, margin=0.25):
+    """{s: Omega(s)} for s = 1..5: Omega(s) = Omega + D (s - 3), with the base Omega unchanged (no diagonal
+    load). Each planted edge gets D_ij = -f d_rho sqrt(Omega_ii Omega_jj) / 4, so its partial correlation
+    changes by exactly f d_rho across Braak 1-5. f = 1 unless that would push the minimum eigenvalue of any
+    Omega(s) below margin x the minimum eigenvalue of the base Omega; then f is bisected down for that edge
+    (edges are taken in order, greedily). Returns (mats, {edge: achieved d_rho})."""
+    Om = world.Omega
+    floor = margin * np.linalg.eigvalsh(Om)[0]
+    ceil = world.r_ceiling
+    D = np.zeros_like(Om)
+    achieved = {}
+
+    def marg_ok(M):
+        Sg = np.linalg.inv(M)
+        d = np.sqrt(np.diag(Sg))
+        return (np.abs(Sg / np.outer(d, d)) <= ceil).all()
+
+    def ok(Dt):
+        for s in range(1, 6):
+            M = Om + Dt * (s - 3)
+            if np.linalg.eigvalsh(M)[0] < floor or not marg_ok(M):
+                return False
+        return True
+
+    for i, j in changed:
+        dr = d_rho.get((i, j), 0.0) if isinstance(d_rho, dict) else d_rho
+        unit = -dr * np.sqrt(Om[i, i] * Om[j, j]) / 4
+
+        def with_f(f):
+            Dt = D.copy()
+            Dt[i, j] = Dt[j, i] = f * unit
+            return Dt
+        f = 1.0
+        if dr and not ok(with_f(1.0)):
+            lo, hi = 0.0, 1.0
+            for _ in range(30):
+                mid = (lo + hi) / 2
+                lo, hi = (mid, hi) if ok(with_f(mid)) else (lo, mid)
+            f = lo
+        D = with_f(f)
+        achieved[(i, j)] = f * dr
+    mats = {s: Om + D * (s - 3) for s in range(1, 6)}
+    for s, M in mats.items():
+        if np.linalg.eigvalsh(M)[0] < floor * (1 - 1e-9):
+            raise DatasetRejected(f"Omega({s}) below the PD margin")
+        if not marg_ok(M):
+            raise DatasetRejected(f"population marginal |r| above the ceiling at Braak {s}")
+    return mats, achieved
+
+
+# --------------------------------------------------------------------------- generator
+def generate(world, dp, edges, rng):
+    """One dataset: {cohort: residual-like DataFrame}, persons, u_obs per cohort."""
+    p = len(world.panel)
+    scen = dp.get("scen", "base")
+    mats, achieved = omega_of_s(world, edges["changed"], dp["d_rho"], world.cfg["simulate"]["pd_margin"])
+    Lchol = {s: np.linalg.cholesky(np.linalg.inv(M)) for s, M in mats.items()}
+    if scen == "step":                                    # all of the change between Braak 3 and 4
+        Lchol = {s: Lchol[1] if s <= 3 else Lchol[5] for s in range(1, 6)}
+    dec_w, proxy_sd = (1.2, 1.0) if scen == "decoy_strong" else (0.6, 0.5)
+    k_lat = 2
+    load = rng.normal(0, 0.3, (k_lat, p)) * dp["latent"]
+    res, rows, uobs = {}, [], {}
+    for c, w in world.cohorts.items():
+        n0 = len(w["braak"])
+        n = int(round(n0 * dp["n_mult"]))
+        pick = rng.integers(0, n0, n)                     # people resampled -> real design
+        s_real = w["braak"][pick]
+        s_cl = np.clip(np.nan_to_num(s_real, nan=3), *BRAAK_RANGE).astype(int)
+        Zg = np.empty((n, p))
+        Lc = Lchol
+        if c != "Diverse" and scen == "flip":             # change reversed outside Diverse
+            Lc = {s: Lchol[6 - s] for s in range(1, 6)}
+        if c != "Diverse" and scen == "diverse_only":     # no change outside Diverse
+            Lc = {s: Lchol[3] for s in range(1, 6)}
+        for s in range(1, 6):
+            ix = np.where(s_cl == s)[0]
+            Zg[ix] = rng.normal(size=(len(ix), p)) @ Lc[s].T
+        Zg += rng.normal(size=(n, k_lat)) @ load
+        sd_u = 0.5 + 0.25 * (s_cl - 1)                    # composition spread grows with stage
+        u = -0.3 * (s_cl - 3) + sd_u * rng.normal(size=n)
+        Zg[:, world.decoy] += dec_w * u[:, None]
+        if scen == "batch":                               # 6 batches, partly confounded with stage
+            z = s_cl + rng.normal(0, 2, n)
+            b = np.digitize(z, np.quantile(z, [1/6, 2/6, 3/6, 4/6, 5/6]))
+            Zg += rng.normal(0, 0.4, (6, p))[b]
+        Zg = (Zg - Zg.mean(0)) / Zg.std(0)
+        U = norm.cdf(Zg)
+        X = np.column_stack([np.quantile(m, U[:, j]) for j, m in enumerate(w["marg"])])
+        # missingness rows from real people of the same cohort and Braak stage
+        mask = np.zeros_like(X, dtype=bool)
+        for s in np.unique(s_real[np.isfinite(s_real)]):
+            ix = np.where(s_real == s)[0]
+            src = np.where(w["braak"] == s)[0]
+            mask[ix] = w["mask"][rng.choice(src, len(ix))]
+        if scen == "mnar":                                # low values go missing more often
+            low = X < np.nanquantile(np.where(mask, np.nan, X), 0.15, axis=0)
+            mask |= low & (rng.random(X.shape) < 0.5)
+        X[mask] = np.nan
+        if scen == "outliers":                            # 1% of observed values -> +/- 4-6 MADs
+            hit = ~mask & (rng.random(X.shape) < 0.01)
+            X[hit] = rng.choice([-1, 1], hit.sum()) * rng.uniform(4, 6, hit.sum())
+        if scen == "braak_noise":                         # 30% of recorded stages off by one
+            flip = rng.random(n) < 0.3
+            s_real = np.where(flip, np.clip(s_real + rng.choice([-1, 1], n), 0, 6), s_real)
+        idx = [f"{c}|sim{i}" for i in range(n)]
+        res[c] = pd.DataFrame(X, index=idx, columns=world.panel)
+        uobs[c] = pd.Series(u + proxy_sd * rng.normal(size=n), index=idx)
+        rows.append(pd.DataFrame({"cohort": c, "braak": s_real, "apoe4": w["apoe4"][pick],
+                                  "role": w["role"][pick]}, index=idx))
+    tol = world.cfg["simulate"]["sample_r_tolerance"]
+    for c, X in res.items():                              # reject a dataset with near-collinear proteins
+        R = np.abs(X.corr(min_periods=30).values)
+        np.fill_diagonal(R, 0)
+        over = np.nan_to_num(R) > world.r_ceiling + tol
+        if over.any():
+            i, j = np.argwhere(over)[0]
+            raise DatasetRejected(f"{c}: sample |r| {R[i, j]:.3f} for {world.panel[i]}-{world.panel[j]} > "
+                                  f"ceiling {world.r_ceiling[i, j]:.3f} + {tol}")
+    return res, pd.concat(rows), uobs, achieved
+
+
+# --------------------------------------------------------------------------- one replicate
+def _tier(res, uobs, tier):
+    out = {}
+    for c, X in res.items():
+        D = np.ones((len(X), 1)) if tier == "T0" else np.column_stack([np.ones(len(X)), uobs[c].values])
+        out[c] = adjust.residualise(X, D)
+    return out
+
+
+def run_one(cfg, world, dp, rep, n_perm=999, pooled=False, tiers=("T0", "T1"), cpss_pairs=0,
+            n_boot=None, log=None):
+    """n_boot: Stage 4 person bootstrap per cohort (None = analytic SEs only) and the Stage 6
+    replication / lockbox bootstraps (None = 200). cpss_pairs > 0 also runs CPSS per cohort."""
+    nb6 = 200 if n_boot is None else n_boot
+    rng = np.random.default_rng(C.seed(cfg, "sim", dp["id"], rep))
+    E = world.pick_edges(dp["k_diff"], rng)
+    res, persons, uobs, achieved = generate(world, dp, E, rng)
+    shrunk = {e: v for e, v in achieved.items() if v < dp["d_rho"] - 1e-12}
+    if shrunk and log:
+        log(f"[{dp['id']} rep {rep}] PD margin: shrank {len(shrunk)}/{len(achieved)} planted edges; achieved "
+            f"d_rho " + ", ".join(f"{world.panel[i]}-{world.panel[j]} {v:.3f}" for (i, j), v in shrunk.items()))
+    P = world.panel
+    p = len(P)
+    iu = np.triu_indices(p, 1)
+    truth = world.support[iu]
+    true_rho = world.rho[iu]
+    changed = np.zeros(len(truth), bool)
+    pos = {e: k for k, e in enumerate(zip(*iu))}
+    for e in E["changed"]:
+        changed[pos[e]] = True
+    out = []
+    for tier in tiers:
+        R = _tier(res, uobs, tier)
+        q = 0 if tier == "T0" else 1
+        # ---- Stage 4: analytic SEs, + person bootstrap and CPSS when asked
+        per, cinfo = {}, {}
+        for c, Rc in R.items():
+            rho, N, _ = ggm.precision_partial(Rc.values, q)
+            per[c] = dict(proteins=P, rho=rho, n_ij=N, se_z=ggm.fisher_se(N, p, q))
+            r4 = np.random.default_rng(C.seed(cfg, "sim4", dp["id"], rep, tier, c))
+            if n_boot:
+                per[c]["lo"], per[c]["hi"], per[c]["se_z_boot"] = ggm.bootstrap(
+                    Rc.values, q, n_boot, r4, cfg["ggm"]["ci"])
+            if cpss_pairs:
+                cp, ci = cfg["cpss"], {}
+                per[c]["pi"] = ggm.cpss(Rc.values, cp["q_sel"], cpss_pairs, r4, cfg["missing"]["min_pair_n"],
+                                        cp["bisect_iter"], cp["glasso_max_iter"], cp["glasso_tol"], info=ci,
+                                        enet_tol=cp["glasso_enet_tol"], mode=cp["glasso_mode"],
+                                        log=(lambda m, c=c: log(f"[{dp['id']} rep {rep} {tier} {c}]{m}"))
+                                        if log else None)
+                cinfo[c] = ci
+        et = meta.edge_table(P, per, tier, cfg["ggm"]["ci"])
+        sel = et.q_fdr.values < cfg["fdr"]
+        tp = (sel & truth).sum()
+        cover = ((et.lo_pooled.values <= true_rho) & (true_rho <= et.hi_pooled.values))[~changed]
+        base = dict(design=dp["id"], rep=rep, tier=tier, **{k: dp[k] for k in dp if k != "id"},
+                    d_rho_achieved_mean=float(np.mean(list(achieved.values()))) if achieved else np.nan,
+                    d_rho_achieved_min=float(min(achieved.values())) if achieved else np.nan,
+                    n_shrunk=len(shrunk))
+        out.append({**base, "kind": "static", "selected": int(sel.sum()), "tp": int(tp),
+                    "precision": tp / sel.sum() if sel.sum() else np.nan,
+                    "recall": tp / truth.sum(), "fdp": 1 - tp / sel.sum() if sel.sum() else 0.0,
+                    "coverage": float(cover.mean()), "n_true": int(truth.sum()),
+                    **({"cpss_stable": int(st_.sum()), "cpss_tp": int((st_ & truth).sum()),
+                        "cpss_alpha": {c: i["alpha"] for c, i in cinfo.items()},
+                        "cpss_failed": sum(i["halves_failed"] for i in cinfo.values()),
+                        "cpss_fits": sum(i["fits"] for i in cinfo.values()),
+                        "cpss_fits_warned": sum(i["fits_warned"] for i in cinfo.values()),
+                        "cpss_edges_full": {c: i["edges_full"] for c, i in cinfo.items()},
+                        "cpss_stable_by_cohort": {c: int((et[f"pi_{c}"].values >= cfg["cpss"]["threshold"]).sum())
+                                                  for c in cinfo}}
+                       if cpss_pairs and (st_ := et.pi_mean.values >= cfg["cpss"]["threshold"]) is not None
+                       else {})})
+        # ---- Stage 6: discovery (Diverse) + replication (others, each, then meta)
+        tested = [("changed_hub" if e in E["hub"] else "changed_nonhub", e) for e in E["changed"]] + \
+                 [("null", e) for e in E["null"]] + [("decoy", e) for e in E["decoy"]]
+        edges = [(P[i], P[j]) for _, (i, j) in tested]
+        role = persons.role
+        disc = {c: Rc[role.reindex(Rc.index).eq("discovery").values] for c, Rc in R.items()}
+        disc = {c: d for c, d in disc.items() if len(d)}
+        sf = lambda e: C.seed(cfg, "sim6", dp["id"], rep, tier, e[0], e[1])
+        T = stage_tests.test_edges(disc, persons, edges, cfg, sf, n_perm=n_perm, n_boot=0)
+        reps = []
+        for c, Rc in R.items():
+            Rr = Rc[role.reindex(Rc.index).eq("replication").values]
+            if len(Rr):
+                t = stage_tests.test_edges({c: Rr}, persons, edges, cfg, sf, n_perm=0, n_boot=nb6)
+                reps.append(t)
+        RM = stage_tests.replication_meta(reps, T)
+        T = T.merge(RM, on="edge", how="left")
+        alpha = 0.05 / 20                               # the pilot used the original 20-edge family
+        # ---- pooled variant: discovery on every cohort (common gamma, cohort-specific a_c, b_c,
+        # permutation within cohort x APOE4), confirmation on a held-out 20% of Diverse (lockbox-like)
+        PT = None
+        if pooled:
+            dv = R["Diverse"].index
+            hold = pd.Index(rng.choice(dv, int(round(0.2 * len(dv))), replace=False))
+            pool = {c: (Rc.drop(hold) if c == "Diverse" else Rc) for c, Rc in R.items()}
+            PT = stage_tests.test_edges(pool, persons, edges, cfg, sf, n_perm=n_perm, n_boot=0)
+            lb = stage_tests.test_edges({"Diverse": R["Diverse"].loc[hold]}, persons, edges, cfg, sf,
+                                        n_perm=0, n_boot=nb6)
+            PT = PT.merge(stage_tests.replication_meta([lb], PT), on="edge", how="left")
+        for k, ((kind, eij), (_, r)) in enumerate(zip(tested, T.iterrows())):
+            disc_pass = bool(r.p_perm <= alpha)
+            rep_ok = bool(r.p_one_sided_rep < 0.05 and np.sign(r.gamma_rep) == np.sign(r.gamma))
+            row = {**base, "kind": kind, "edge": r.edge, "p_disc": r.p_perm, "gamma": r.gamma,
+                   "rep_ok": rep_ok, "pass_disc": disc_pass, "pass_both": disc_pass and rep_ok,
+                   "p_disc_nominal": bool(r.p_perm <= 0.05),
+                   "d_rho_edge": achieved.get(eij, 0.0)}
+            if PT is not None:
+                q = PT.iloc[k]
+                row.update(p_pool=q.p_perm, gamma_pool=q.gamma,
+                           lock_ok=bool(q.p_one_sided_rep < 0.05 and np.sign(q.gamma_rep) == np.sign(q.gamma)))
+            out.append(row)
+    return out
+
+
+# --------------------------------------------------------------------------- MDC study
+def max_achievable(world, cap=1.0):
+    """Largest stage change each truth edge can carry alone under the PD margin and correlation ceiling."""
+    iu = np.triu_indices(len(world.panel), 1)
+    margin = world.cfg["simulate"]["pd_margin"]
+    rows = []
+    for i, j in zip(*iu):
+        if not world.support[i, j]:
+            continue
+        _, a = omega_of_s(world, [(i, j)], cap, margin)
+        rows.append(dict(edge=f"{world.panel[i]}--{world.panel[j]}", i=int(i), j=int(j),
+                         hub=bool(world.hub in (i, j)), rho0=float(world.rho[i, j]),
+                         decoy_endpoint=bool({int(i), int(j)} & set(world.decoy.tolist())),
+                         max_d_rho=float(a[(i, j)])))
+    return pd.DataFrame(rows)
+
+
+def run_mdc(cfg, world, rep, n_perm=999, log=None):
+    """One MDC dataset (T1, scenario base, real n): 1-2 planted stage-varying edges with nominal
+    d_rho ~ U(0, d_rho_max) each, or all 0 in a share p_zero of datasets; pooled-discovery Stage 6 on the
+    planted edges, 4 static null edges and the 2 decoy pairs. One row per tested edge."""
+    mc = cfg["simulate"]["mdc"]
+    rng = np.random.default_rng(C.seed(cfg, "mdc", rep, world.truth_shrink))
+    zero = bool(rng.random() < mc["p_zero"])
+    k = int(rng.integers(mc["k_min"], mc["k_max"] + 1))
+    E = world.pick_edges(k, rng, hub_frac=mc["hub_frac"])
+    nominal = {e: 0.0 if zero else float(rng.uniform(0, mc["d_rho_max"])) for e in E["changed"]}
+    dp = dict(id=f"mdc{rep}", scen="base", d_rho=nominal, n_mult=1.0, latent=0.0, k_diff=k)
+    res, persons, uobs, achieved = generate(world, dp, E, rng)
+    R = _tier(res, uobs, "T1")
+    P = world.panel
+    tested = [("changed_hub" if e in E["hub"] else "changed_nonhub", e) for e in E["changed"]] + \
+             [("null", e) for e in E["null"]] + [("decoy", e) for e in E["decoy"]]
+    edges = [(P[i], P[j]) for _, (i, j) in tested]
+    sf = lambda e: C.seed(cfg, "mdc6", rep, world.truth_shrink, e[0], e[1])
+    T = stage_tests.test_edges(R, persons, edges, cfg, sf, n_perm=n_perm, n_boot=0)
+    inr = persons.braak.between(*cfg["stage6"]["braak_range"])
+    allX = pd.concat(R.values())
+    allX = allX[inr.reindex(allX.index).fillna(False).values]
+    out = []
+    for (kind, (i, j)), (_, r) in zip(tested, T.iterrows()):
+        miss = float(allX.iloc[:, [i, j]].isna().any(axis=1).mean())
+        out.append(dict(rep=rep, truth_shrink=world.truth_shrink, zero_dataset=zero, k_planted=k, kind=kind,
+                        edge=r.edge, hub=bool(world.hub in (i, j)), rho0=float(world.rho[i, j]),
+                        nominal=nominal.get((i, j), 0.0), achieved=achieved.get((i, j), 0.0),
+                        miss=miss, n=r.get("n", np.nan), gamma=r.get("gamma", np.nan),
+                        p=r.get("p_perm", np.nan)))
+    if log:
+        log(f"[mdc rep {rep}] k={k}{' (zero)' if zero else ''}: " + ", ".join(
+            f"{P[i]}-{P[j]} {nominal[(i, j)]:.3f}->{achieved[(i, j)]:.3f}" for i, j in E["changed"]))
+    return out
+
+
+# --------------------------------------------------------------------------- pilot
+def pilot_design():
+    pts = []
+    for d_rho, n_mult, latent in itertools.product([0.0, 0.1, 0.2, 0.3, 0.4], [1.0, 2.0], [0.0, 1.0]):
+        pts.append(dict(id=f"d{d_rho}_n{n_mult}_l{latent}", d_rho=d_rho, n_mult=n_mult,
+                        latent=latent, k_diff=8))
+    return pts
+
+
+def power_design():
+    """Stage 6 options at the real n: family size x (Diverse-only vs pooled discovery)."""
+    return [dict(id=f"pw_d{d}_l{l}", d_rho=d, n_mult=1.0, latent=l, k_diff=8)
+            for d, l in itertools.product([0.0, 0.1, 0.2, 0.3, 0.4], [0.0, 1.0])]
+
+
+SCENARIOS = ("base", "step", "flip", "diverse_only", "braak_noise", "mnar", "batch", "outliers",
+             "decoy_strong")
+
+
+def blindspot_design():
+    """Stress scenarios at the real n, no latent factors; both Stage 6 designs scored per dataset."""
+    return [dict(id=f"bs_{sc}_d{d}", scen=sc, d_rho=d, n_mult=1.0, latent=0.0, k_diff=8)
+            for sc, d in itertools.product(SCENARIOS, [0.0, 0.3, 0.4])]
+
+
+FAMILIES = (20, 8, 4, 1)
+
+
+def summarise_power(df):
+    e = df[df.kind.isin(EDGE_KINDS)].copy()
+    agg = {}
+    for m in FAMILIES:
+        a = 0.05 / m
+        e[f"div_m{m}"] = (e.p_disc <= a) & e.rep_ok
+        e[f"pool_m{m}"] = (e.p_pool <= a) & e.lock_ok
+        e[f"poolD_m{m}"] = e.p_pool <= a
+        e[f"divD_m{m}"] = e.p_disc <= a
+        agg.update({c: (c, "mean") for c in (f"div_m{m}", f"pool_m{m}", f"poolD_m{m}", f"divD_m{m}")})
+    keys = ["scen"] if "scen" in e else []
+    return e.groupby(keys + ["tier", "d_rho", "latent", "kind"]).agg(**agg, n=("p_disc", "size")).reset_index()
+
+
+_W = {}
+
+
+def _new_run_dir(cfg, cfg_path, argv, **extra):
+    """sim_runs/<UTC timestamp>_<git short hash>/ with the config (as given and as loaded) beside it."""
+    import json
+    import shutil
+    from datetime import datetime, timezone
+    from .provenance import git_state
+    commit, dirty = git_state()
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    d = C.path({"paths": {"r": cfg["simulate"]["runs_dir"]}}, "r") / f"{stamp}_{commit[:7]}"
+    d.mkdir(parents=True, exist_ok=False)
+    shutil.copy2(cfg_path, d / "config.yaml")
+    (d / "run.json").write_text(json.dumps(dict(
+        argv=list(sys.argv if argv is None else argv), git_commit=commit, git_dirty=dirty,
+        config_sha256=cfg["_sha256"], started_utc=stamp, **extra), indent=2), encoding="utf-8")
+    return d
+
+
+def _tee(path):
+    """Copy everything printed to stdout into the run folder's log too."""
+    f = open(path, "a", encoding="utf-8", buffering=1)
+    out = sys.stdout
+
+    class T:
+        def write(self, x):
+            out.write(x); f.write(x)
+
+        def flush(self):
+            out.flush(); f.flush()
+    sys.stdout = T()
+
+
+def _init(cfg_path, seed, truth_shrink=None):
+    cfg = C.load(cfg_path)
+    _W.update(cfg=cfg, world=World(cfg, seed=seed, truth_shrink=truth_shrink))
+
+
+def _job_mdc(args):
+    rep, n_perm = args
+    t0, logs = time.time(), []
+    try:
+        rows = run_mdc(_W["cfg"], _W["world"], rep, n_perm, log=logs.append)
+    except DatasetRejected as e:
+        logs.append(f"[mdc rep {rep}] DATASET REJECTED: {e}")
+        rows = [{"rep": rep, "kind": "rejected", "reason": str(e)}]
+    return rows, f"mdc{rep}", rep, time.time() - t0, logs, {v: os.environ.get(v) for v in BLAS_VARS}
+
+
+def _job(args):
+    dp, rep, n_perm, power, cpss_pairs, n_boot = args
+    t0, logs = time.time(), []
+    kw = dict(cpss_pairs=cpss_pairs, n_boot=n_boot, log=logs.append)
+    try:
+        if power:
+            rows = run_one(_W["cfg"], _W["world"], dp, rep, n_perm, pooled=True, tiers=("T1",), **kw)
+        else:
+            rows = run_one(_W["cfg"], _W["world"], dp, rep, n_perm, **kw)
+    except DatasetRejected as e:
+        logs.append(f"[{dp['id']} rep {rep}] DATASET REJECTED: {e}")
+        rows = [{"design": dp["id"], "rep": rep, **{k: v for k, v in dp.items() if k != "id"},
+                 "kind": "rejected", "reason": str(e)}]
+    return rows, dp["id"], rep, time.time() - t0, logs, {v: os.environ.get(v) for v in BLAS_VARS}
+
+
+def summarise(df):
+    st = df[df.kind == "static"].groupby(["design", "tier", "d_rho", "n_mult", "latent"]).agg(
+        precision=("precision", "mean"), recall=("recall", "mean"), fdp=("fdp", "mean"),
+        coverage=("coverage", "mean"), selected=("selected", "mean")).reset_index()
+    e = df[df.kind.isin(EDGE_KINDS)].groupby(["tier", "d_rho", "n_mult", "latent", "kind"]).agg(
+        pass_disc=("pass_disc", "mean"), pass_both=("pass_both", "mean"),
+        nominal=("p_disc_nominal", "mean"), n=("pass_disc", "size")).reset_index()
+    return st, e
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="chronos2.simulate")
+    ap.add_argument("--pilot", action="store_true")
+    ap.add_argument("--power", action="store_true", help="Stage 6 family-size / pooled-discovery study")
+    ap.add_argument("--blindspot", action="store_true", help="stress scenarios, both Stage 6 designs")
+    ap.add_argument("--mdc", action="store_true", help="minimum-detectable-change power study")
+    ap.add_argument("--n-datasets", type=int, default=None, help="MDC datasets (default config)")
+    ap.add_argument("--truth-shrink", type=float, default=None, help="shrink the truth correlation toward I")
+    ap.add_argument("--label", default="", help="free-text label stored in run.json")
+    ap.add_argument("--config", default=str(C.DEFAULT))
+    ap.add_argument("--reps", type=int, default=30)
+    ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) - 2))
+    ap.add_argument("--n-perm", type=int, default=999)
+    ap.add_argument("--points", nargs="*", help="design ids to run (default: all)")
+    ap.add_argument("--cpss-pairs", type=int, default=0, help="CPSS complementary pairs per cohort (0 = off)")
+    ap.add_argument("--n-boot", type=int, default=None, help="Stage 4 + Stage 6 bootstrap draws")
+    a = ap.parse_args(argv)
+    cfg = C.load(a.config)
+    pts = blindspot_design() if a.blindspot else power_design() if a.power else pilot_design()
+    a.power = a.power or a.blindspot
+    tag = "blindspot" if a.blindspot else "power"
+    if a.points:
+        pts = [p for p in pts if p["id"] in a.points]
+    w = World(cfg, seed=cfg["seed"], truth_shrink=a.truth_shrink)
+    run_dir = _new_run_dir(cfg, a.config, argv, label=a.label, truth_shrink=w.truth_shrink)
+    _tee(run_dir / "run.log")
+    print(f"run folder: {run_dir}", flush=True)
+    print(f"truth: {len(w.panel)} proteins, {w.n_edges} stable edges, hub={w.panel[w.hub]}, "
+          f"decoy={[w.panel[i] for i in w.decoy]} [{w.decoy_note}]", flush=True)
+    print(f"marginal-r ceiling {cfg['simulate']['max_marginal_r']}; exceptions: {w.r_ceiling_note or 'none'}", flush=True)
+    if a.mdc:
+        return _main_mdc(a, cfg, w, run_dir)
+    if a.points and len(pts) != len(a.points):
+        sys.exit(f"unknown design ids: {set(a.points) - {p['id'] for p in pts}}")
+    for v in BLAS_VARS:                  # spawned workers inherit this environment
+        os.environ[v] = "1"
+    jobs = [(dp, r, a.n_perm, a.power, a.cpss_pairs, a.n_boot) for dp in pts for r in range(a.reps)]
+    print(f"{len(pts)} design points x {a.reps} reps = {len(jobs)} datasets on {a.jobs} workers", flush=True)
+    t0, rows, done = time.time(), [], 0
+    with ProcessPoolExecutor(a.jobs, initializer=_init, initargs=(a.config, cfg["seed"], a.truth_shrink)) as ex:
+        for f in as_completed([ex.submit(_job, j) for j in jobs]):
+            r, pid, rep, secs, logs, env = f.result()
+            rows += r
+            done += 1
+            for m in logs:
+                print(m, flush=True)
+            if a.reps == 1 or len(jobs) <= 20:
+                print(f"  {pid} rep {rep}: {secs:.1f}s  (BLAS threads {set(env.values())})", flush=True)
+            if done % max(1, len(jobs) // 20) == 0:
+                print(f"  {done}/{len(jobs)} ({time.time() - t0:.0f}s)", flush=True)
+    df = pd.DataFrame(rows)
+    o = run_dir
+    if a.power:
+        e = summarise_power(df)
+        m = meta_block(cfg, [C.path(cfg, "work") / "persons.parquet"], stage=10, kind=tag,
+                       reps=a.reps, n_perm=a.n_perm, families=list(FAMILIES), lockbox_frac=0.2)
+        write_parquet(df, o / f"sim_{tag}_raw.parquet", m)
+        write_parquet(e, o / f"sim_{tag}_stage6.parquet", m)
+        with pd.option_context("display.width", 250, "display.max_rows", 200):
+            print(e.round(3).to_string(index=False))
+        return
+    st, e = summarise(df)
+    m = meta_block(cfg, [C.path(cfg, "work") / "persons.parquet", C.path(cfg, "out") / "edges_T0.parquet"],
+                   stage=10, kind="pilot", reps=a.reps, n_perm=a.n_perm, truth_edges=w.n_edges,
+                   hub=w.panel[w.hub], decoy=[w.panel[i] for i in w.decoy])
+    write_parquet(df, o / "sim_pilot_raw.parquet", m)
+    write_parquet(st, o / "sim_pilot_static.parquet", m)
+    write_parquet(e, o / "sim_pilot_stage6.parquet", m)
+    with pd.option_context("display.width", 200, "display.max_rows", 200):
+        print(st.round(3).to_string(index=False))
+        print(e.round(3).to_string(index=False))
+
+
+def _main_mdc(a, cfg, w, run_dir):
+    for v in BLAS_VARS:
+        os.environ[v] = "1"
+    n = a.n_datasets or cfg["simulate"]["mdc"]["n_datasets"]
+    cap = max_achievable(w)
+    m = meta_block(cfg, [C.path(cfg, "work") / "persons.parquet"], stage=10, kind="mdc", label=a.label,
+                   truth_shrink=w.truth_shrink, n_datasets=n, n_perm=a.n_perm)
+    write_parquet(cap, run_dir / "edge_max_d_rho.parquet", m)
+    q = cap.max_d_rho.quantile([.1, .25, .5, .75, .9]).round(3).tolist()
+    print(f"truth shrink {w.truth_shrink}; max achievable d_rho per edge (alone), quantiles 10/25/50/75/90: {q}",
+          flush=True)
+    print(f"{n} MDC datasets on {a.jobs} workers", flush=True)
+    t0, rows, done = time.time(), [], 0
+    with ProcessPoolExecutor(a.jobs, initializer=_init, initargs=(a.config, cfg["seed"], a.truth_shrink)) as ex:
+        for f in as_completed([ex.submit(_job_mdc, (r, a.n_perm)) for r in range(n)]):
+            r, pid, rep, secs, logs, env = f.result()
+            rows += r
+            done += 1
+            if n <= 20:
+                for msg in logs:
+                    print(msg, flush=True)
+                print(f"  {pid}: {secs:.1f}s", flush=True)
+            elif any("REJECTED" in msg for msg in logs):
+                print(*[msg for msg in logs if "REJECTED" in msg], flush=True)
+            if done % max(1, n // 20) == 0:
+                print(f"  {done}/{n} ({time.time() - t0:.0f}s)", flush=True)
+    df = pd.DataFrame(rows)
+    write_parquet(df, run_dir / "mdc_edges.parquet", m)
+    print(f"done: {len(df)} tested edges, {int((df.kind == 'rejected').sum())} rejected datasets, "
+          f"{time.time() - t0:.0f}s -> {run_dir}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

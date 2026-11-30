@@ -1,0 +1,9 @@
+# CHRONOS v2: person-level data never committed
+work/
+DATA/
+DATA_raw/
+*_individuals.txt
+*.parquet
+.venv/
+__pycache__/
+sim_runs/
