@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "C:\\neurohertz_experiments_repo\\CHRONOS_tests\\chronos2\\simulate.py",
+    "--mdc",
+    "--jobs",
+    "10",
+    "--label",
+    "main: real truth"
+  ],
+  "git_commit": "284f67b7e27d3e7273a269d8d434771c6af03dbf",
+  "git_dirty": false,
+  "config_sha256": "fc19e32fa34dad9f97a84f8723489408150aafcc01a00e569ddcd6065c48948a",
+  "started_utc": "20261130T195018Z",
+  "label": "main: real truth",
+  "truth_shrink": 0.0
+}

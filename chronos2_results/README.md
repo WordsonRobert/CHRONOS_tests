@@ -46,3 +46,43 @@ must list these runs and choose its edges on biology, not on these outputs.
 
 Their "minimum detectable change = 0.4" must not be cited. The replacement is the MDC power study in
 `../sim_runs/`.
+
+## MDC power study (Stage 6 pooled discovery), 2026-11-30, commit 284f67b
+
+Two runs of 1,500 simulated datasets each (T1, real n and missingness, 999 permutations), 0 datasets rejected:
+
+* `../sim_runs/20261130T195018Z_284f67b/`: **main** run, real truth.
+* `../sim_runs/20261130T202712Z_284f67b/`: **sensitivity** run, truth correlation shrunk 0.3 toward I.
+
+Each dataset plants 1–2 stage-varying edges (hub edge with probability 0.5) with nominal Δρ ~ U(0, 0.4). In 15% of
+datasets every planted change is 0. Detection is modelled as `det ~ cr(achieved Δρ, df 4) + hub + |ρ0| +
+missingness` (logistic). CIs come from 1,000 bootstraps over whole datasets. "> x" means the 80% point lies
+beyond the largest Δρ simulated.
+
+| | Main: MDC (95% CI) | Shrink 0.3: MDC (95% CI) |
+|---|---|---|
+| Primary α 0.05, non-hub | **0.375** (0.348, > 0.397) | > 0.400 (0.375, > 0.400) |
+| Primary α 0.05, hub | **0.370** (0.343, > 0.397) | 0.398 (0.368, > 0.400) |
+| Secondary α 0.05/3 | not reached by 0.4 (power 0.40–0.41 at Δρ 0.3) | not reached (0.39–0.43 at 0.3) |
+
+* **Power at α 0.05 (main, non-hub):** 0.07 at Δρ 0.05; 0.11 at 0.1; 0.27 at 0.2; 0.59 at 0.3. The empirical
+  detection rate in the 0.35–0.4 bin is 0.87 (n 45). The shrink run gives almost the same curve, so the MDC
+  does not come from the near-singular truth.
+* **False-positive rate:**
+  * Main run: 0.048 for null and zero-change edges (n 6,384) and 0.052 for decoys (n 3,000) at α 0.05;
+    0.015 and 0.016 at 0.05/3.
+  * Shrink run: 0.052 and 0.049 at α 0.05.
+* **How much change each edge can carry (real truth).** Each true edge alone was tested against the
+  positive-definiteness margin and the correlation ceiling.
+  * Maximum achievable Δρ, quantiles 10/25/50/75/90: 0.09/0.17/0.29/0.56/0.84.
+  * Only 37% of edges can carry Δρ ≥ 0.4, and 49% can carry ≥ 0.3.
+  * As a result, the planted changes achieved a mean Δρ of 0.116 against a nominal 0.171.
+* **Hub status** has no material effect.
+* **The spline coefficients cannot be interpreted.** The spline basis includes the intercept, so the
+  intercept and spline coefficients are not identified (the secondary-α intercept in the main run is
+  meaningless). The predicted power curves and the hub/|ρ0|/missingness terms are unaffected.
+
+**Conclusion.** Pooled discovery detects a Braak-linear change in partial correlation of about Δρ 0.37 per
+1–5 Braak span with 80% power at α 0.05. The CI's upper end is censored at the simulated maximum of 0.4.
+Secondary edges at α 0.05/3 do not reach 80% power within Δρ ≤ 0.4. The superseded "0.4" was roughly right in
+size but was produced by an artefact (the diagonal load); this study replaces it.

@@ -1,0 +1,26 @@
+run folder: C:\neurohertz_experiments_repo\CHRONOS_tests\sim_runs\20261130T195018Z_284f67b
+truth: 72 proteins, 150 stable edges, hub=LRP1, decoy=['ADAM17', 'APBA2', 'COPB1', 'COPG2', 'ECE1', 'EIF2S1', 'MAP2K3', 'MAPK14', 'SEC13', 'SEC24D'] [10 decoys (71 eligible, 10 wanted; 9 have static edges; tested pairs: ['ADAM17-APBA2 (no edge)', 'ADAM17-COPB1 (no edge)'])]
+marginal-r ceiling 0.95; exceptions: ['AP2A1-AP2B1 base r 0.950 -> ceiling 0.960']
+truth shrink 0.0; max achievable d_rho per edge (alone), quantiles 10/25/50/75/90: [0.091, 0.167, 0.288, 0.555, 0.837]
+1500 MDC datasets on 10 workers
+  75/1500 (69s)
+  150/1500 (121s)
+  225/1500 (179s)
+  300/1500 (229s)
+  375/1500 (280s)
+  450/1500 (331s)
+  525/1500 (381s)
+  600/1500 (434s)
+  675/1500 (484s)
+  750/1500 (540s)
+  825/1500 (598s)
+  900/1500 (649s)
+  975/1500 (701s)
+  1050/1500 (751s)
+  1125/1500 (800s)
+  1200/1500 (858s)
+  1275/1500 (906s)
+  1350/1500 (961s)
+  1425/1500 (1026s)
+  1500/1500 (1079s)
+done: 11230 tested edges, 0 rejected datasets, 1080s -> C:\neurohertz_experiments_repo\CHRONOS_tests\sim_runs\20261130T195018Z_284f67b

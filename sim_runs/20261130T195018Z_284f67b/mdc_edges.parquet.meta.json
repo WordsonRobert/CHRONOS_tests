@@ -1,0 +1,15 @@
+{
+  "git_commit": "284f67b7e27d3e7273a269d8d434771c6af03dbf",
+  "git_dirty": false,
+  "config_sha256": "fc19e32fa34dad9f97a84f8723489408150aafcc01a00e569ddcd6065c48948a",
+  "inputs": {
+    "work\\persons.parquet": "7a204b063215c90169671388015733cab961a39ad9fe1edc564cc6cdc3ab2b99"
+  },
+  "created": "2026-11-30T19:50:25+00:00",
+  "stage": 10,
+  "kind": "mdc",
+  "label": "main: real truth",
+  "truth_shrink": 0.0,
+  "n_datasets": 1500,
+  "n_perm": 999
+}
