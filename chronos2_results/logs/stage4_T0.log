@@ -1,0 +1,6 @@
+chronos2 stage 4 | config e8aa205c7fd3
+[Banner] n=190 p=74 q=3 unshrunk (127s)
+[Diverse] n=771 p=80 q=3 unshrunk (283s)
+[ROSMAP] n=400 p=75 q=3 unshrunk (410s)
+edges_T0: 3160 pairs; FDR<0.05: 156; CPSS stable: {'Banner': 17, 'Diverse': 35, 'ROSMAP': 15}; MB bound E[V] <= 0.99
+MNAR: 892 sign changes, 523 significance changes of 8636 cohort-edges

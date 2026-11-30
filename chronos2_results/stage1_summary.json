@@ -1,0 +1,184 @@
+{
+  "meta": {
+    "git_commit": "829ff93abeb7523cb2704fc8ffdd5c6c46aa2f74",
+    "git_dirty": true,
+    "config_sha256": "3659ad0bd66c68e226afaaa22737f5bf0bc85a971e2f4050d0071e27506f2c75",
+    "inputs": {
+      "DAG1_in_proteins\\DATA\\PlaqueTotal.csv": "a68c2f957713f598fbf462ef35e6f0ba03171c03210be55bd36716ffbb777697",
+      "DAG1_in_proteins\\DATA\\TangleTotal.csv": "069f6e7ce5c027018034de064fcad574c793baba6cb5baca7a48b9d2c72b9e42",
+      "DAG1_in_proteins\\DATA\\amyA.csv": "f6d99ef103914c331a7a353e4772f213c7a93ae80e8c19295ca58a7dfa9ec532",
+      "DAG1_in_proteins\\DATA\\amyAny.csv": "fbcfde0244f019c4ce8569a95b367335028473869118eabf6556be2d3f6cc7f2",
+      "DAG1_in_proteins\\DATA\\amyCerad.csv": "11b1aed143ff88505ec6d69238b5ad9a1e299fc2e3dd7b7ca7db73aaaf0be0c7",
+      "DAG1_in_proteins\\DATA\\amyThal.csv": "fb10c6390fb3f0398b6489b113bc6e353f40e717454b1821d3fa51f4ac648ebd",
+      "DAG1_in_proteins\\DATA\\apoe_genotype.csv": "e48bc57fcfd897141506bdb39f0a0678120c8c4a1c9733f2c639e39b4b297203",
+      "DAG1_in_proteins\\DATA\\braaksc.csv": "dd3dca1196095c075e2cc1baceecdebb237e62554c14723356a4d7bf58c6fce7",
+      "DAG1_in_proteins\\DATA\\ceradsc.csv": "67761c6d33ef5b3c3049634bf861f00acde55c3290397b58ebdc8d951e23a6ec",
+      "DAG1_in_proteins\\DATA\\cts_mmse30_first_ad_dx.csv": "ccadf2d98e2259ba69dd3a7ecb487fee7269726d7014d76d2f4f50315f25b6f0",
+      "DAG1_in_proteins\\DATA\\cts_mmse30_lv.csv": "a1dcefde29cf3a454ed6f5c24a0b84e9e7cde2ef9f2d80e8e3b4cdbb99b00690",
+      "DAG1_in_proteins\\DATA\\pmi.csv": "fcfc1c8b33596b1c71cecc28e8ea5804f9a4160ac90b43d3434902fbf4fd1ed3",
+      "DAG1_in_proteins\\DATA\\reag.csv": "55f4fc4d28ce252ea1d51adb7fbf84128a6124a5a04c3f8625c71a4d81df5f7f",
+      "DAG1_in_proteins\\DATA\\sex.csv": "3e3d8d1f72723bd9958a9aa035b475eb917a82c496b44e7f5680aa1d8508a378"
+    },
+    "created": "2026-11-30T13:48:30+00:00",
+    "stage": 1,
+    "source": "csv"
+  },
+  "data": {
+    "counts": [
+      {
+        "cohort": "Banner",
+        "role": "replication",
+        "n": 190
+      },
+      {
+        "cohort": "Diverse",
+        "role": "discovery",
+        "n": 771
+      },
+      {
+        "cohort": "Diverse",
+        "role": "lockbox",
+        "n": 193
+      },
+      {
+        "cohort": "ROSMAP",
+        "role": "replication",
+        "n": 400
+      }
+    ],
+    "braak": [
+      {
+        "cohort": "Banner",
+        "braak": 1.0,
+        "n": 6
+      },
+      {
+        "cohort": "Banner",
+        "braak": 2.0,
+        "n": 15
+      },
+      {
+        "cohort": "Banner",
+        "braak": 3.0,
+        "n": 38
+      },
+      {
+        "cohort": "Banner",
+        "braak": 4.0,
+        "n": 57
+      },
+      {
+        "cohort": "Banner",
+        "braak": 5.0,
+        "n": 48
+      },
+      {
+        "cohort": "Banner",
+        "braak": 6.0,
+        "n": 26
+      },
+      {
+        "cohort": "Diverse",
+        "braak": 1.0,
+        "n": 68
+      },
+      {
+        "cohort": "Diverse",
+        "braak": 2.0,
+        "n": 86
+      },
+      {
+        "cohort": "Diverse",
+        "braak": 3.0,
+        "n": 160
+      },
+      {
+        "cohort": "Diverse",
+        "braak": 4.0,
+        "n": 164
+      },
+      {
+        "cohort": "Diverse",
+        "braak": 5.0,
+        "n": 191
+      },
+      {
+        "cohort": "Diverse",
+        "braak": 6.0,
+        "n": 239
+      },
+      {
+        "cohort": "ROSMAP",
+        "braak": 0.0,
+        "n": 6
+      },
+      {
+        "cohort": "ROSMAP",
+        "braak": 1.0,
+        "n": 29
+      },
+      {
+        "cohort": "ROSMAP",
+        "braak": 2.0,
+        "n": 39
+      },
+      {
+        "cohort": "ROSMAP",
+        "braak": 3.0,
+        "n": 121
+      },
+      {
+        "cohort": "ROSMAP",
+        "braak": 4.0,
+        "n": 131
+      },
+      {
+        "cohort": "ROSMAP",
+        "braak": 5.0,
+        "n": 71
+      },
+      {
+        "cohort": "ROSMAP",
+        "braak": 6.0,
+        "n": 3
+      }
+    ],
+    "network": {
+      "Banner": {
+        "network": 74,
+        "excluded_missing": {
+          "ABCA7": 0.4,
+          "AP4B1": 0.358,
+          "AP4E1": 0.358,
+          "AP4M1": 0.579,
+          "GORASP1": 0.726,
+          "SREBF2": 0.637
+        },
+        "absent": []
+      },
+      "Diverse": {
+        "network": 80,
+        "excluded_missing": {},
+        "absent": []
+      },
+      "ROSMAP": {
+        "network": 75,
+        "excluded_missing": {
+          "AP3B2": 0.4,
+          "AP4B1": 0.42,
+          "AP4M1": 0.42,
+          "SIGMAR1": 0.46,
+          "SREBF2": 0.36
+        },
+        "absent": []
+      }
+    },
+    "lockbox_sha256": "49ab81c1513f990cf0c274f5580111b43c0bf0289dbc82a7e452812b6ab99d42",
+    "lockbox_n": 193,
+    "dup_symbols": {
+      "Banner": 0,
+      "Diverse": 0,
+      "ROSMAP": 0
+    }
+  }
+}

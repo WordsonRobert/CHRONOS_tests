@@ -1,0 +1,49 @@
+run folder: C:\neurohertz_experiments_repo\CHRONOS_tests\sim_runs\20261130T190731Z_829ff93
+truth: 72 proteins, 150 stable edges, hub=LRP1, decoy=['ECE1', 'SEC23B', 'SEC24A'] [3 decoy proteins (3 eligible, 10 wanted) - SHORTFALL]
+5 design points x 1 reps = 5 datasets on 5 workers
+[bs_batch_d0.0 rep 0 T1 Banner]  CPSS: alpha=0.5886 (50 edges on full data); 18 glasso fits (8 alpha search + 10 half-samples), 0 with convergence warnings
+[bs_batch_d0.0 rep 0 T1 Diverse]  CPSS: alpha=0.5463 (50 edges on full data); 20 glasso fits (10 alpha search + 10 half-samples), 0 with convergence warnings
+[bs_batch_d0.0 rep 0 T1 ROSMAP]  CPSS: alpha=0.5376 (50 edges on full data); 16 glasso fits (6 alpha search + 10 half-samples), 0 with convergence warnings
+  bs_batch_d0.0 rep 0: 10.8s  (BLAS threads {'1'})
+  1/5 (20s)
+[bs_step_d0.4 rep 0 T1 Banner]  CPSS: alpha=0.5781 (50 edges on full data); 18 glasso fits (8 alpha search + 10 half-samples), 0 with convergence warnings
+[bs_step_d0.4 rep 0 T1 Diverse]  CPSS: alpha=0.5262 (50 edges on full data); 18 glasso fits (8 alpha search + 10 half-samples), 0 with convergence warnings
+[bs_step_d0.4 rep 0 T1 ROSMAP]  CPSS: alpha=0.5086 (50 edges on full data); 21 glasso fits (11 alpha search + 10 half-samples), 0 with convergence warnings
+  bs_step_d0.4 rep 0: 11.0s  (BLAS threads {'1'})
+  2/5 (20s)
+[bs_base_d0.4 rep 0 T1 Banner]  CPSS: alpha=0.8255 (50 edges on full data); 19 glasso fits (9 alpha search + 10 half-samples), 0 with convergence warnings
+[bs_base_d0.4 rep 0 T1 Diverse]  CPSS: alpha=0.858 (50 edges on full data); 20 glasso fits (10 alpha search + 10 half-samples), 0 with convergence warnings
+[bs_base_d0.4 rep 0 T1 ROSMAP]  CPSS: alpha=0.787 (50 edges on full data); 19 glasso fits (9 alpha search + 10 half-samples), 0 with convergence warnings
+  bs_base_d0.4 rep 0: 11.0s  (BLAS threads {'1'})
+  3/5 (20s)
+[bs_decoy_strong_d0.0 rep 0 T1 Banner]  CPSS: alpha=0.6271 (50 edges on full data); 19 glasso fits (9 alpha search + 10 half-samples), 0 with convergence warnings
+[bs_decoy_strong_d0.0 rep 0 T1 Diverse]  CPSS: alpha=0.6057 (50 edges on full data); 19 glasso fits (9 alpha search + 10 half-samples), 0 with convergence warnings
+[bs_decoy_strong_d0.0 rep 0 T1 ROSMAP]  CPSS: alpha=0.5966 (50 edges on full data); 20 glasso fits (10 alpha search + 10 half-samples), 0 with convergence warnings
+  bs_decoy_strong_d0.0 rep 0: 11.0s  (BLAS threads {'1'})
+  4/5 (20s)
+[bs_mnar_d0.4 rep 0 T1 Banner]  CPSS: alpha=0.319 (50 edges on full data); 14 glasso fits (4 alpha search + 10 half-samples), 0 with convergence warnings
+[bs_mnar_d0.4 rep 0 T1 Diverse]  CPSS: alpha=0.2852 (50 edges on full data); 20 glasso fits (10 alpha search + 10 half-samples), 0 with convergence warnings
+[bs_mnar_d0.4 rep 0 T1 ROSMAP]  CPSS: alpha=0.2862 (50 edges on full data); 17 glasso fits (7 alpha search + 10 half-samples), 0 with convergence warnings
+  bs_mnar_d0.4 rep 0: 14.0s  (BLAS threads {'1'})
+  5/5 (23s)
+        scen tier  d_rho  latent           kind  div_m20  pool_m20  poolD_m20  divD_m20  div_m8  pool_m8  poolD_m8  divD_m8  div_m4  pool_m4  poolD_m4  divD_m4  div_m1  pool_m1  poolD_m1  divD_m1  n
+        base   T1    0.4     0.0    changed_hub      0.0       0.0        0.0       0.0     0.0      0.0       0.0      0.0    0.00      0.0      0.25     0.00    0.25     0.00      0.50     0.50  4
+        base   T1    0.4     0.0 changed_nonhub      0.0       0.0        0.0       0.0     0.0      0.0       0.0      0.0    0.00      0.0      0.00     0.00    0.00     0.00      0.50     0.75  4
+        base   T1    0.4     0.0          decoy      0.0       0.0        0.0       0.0     0.0      0.0       0.0      0.0    0.00      0.0      0.00     0.00    0.00     0.00      0.00     0.00  2
+        base   T1    0.4     0.0           null      0.0       0.0        0.0       0.0     0.0      0.0       0.0      0.0    0.00      0.0      0.00     0.00    0.00     0.00      0.25     0.50  4
+       batch   T1    0.0     0.0    changed_hub      0.0       0.0        0.0       0.0     0.0      0.0       0.0      0.0    0.00      0.0      0.00     0.00    0.00     0.00      0.25     0.00  4
+       batch   T1    0.0     0.0 changed_nonhub      0.0       0.0        0.0       0.0     0.0      0.0       0.0      0.0    0.00      0.0      0.00     0.00    0.00     0.00      0.00     0.00  4
+       batch   T1    0.0     0.0          decoy      0.0       0.0        0.0       0.0     0.0      0.0       0.0      0.0    0.00      0.0      0.00     0.00    0.00     0.00      0.00     0.00  2
+       batch   T1    0.0     0.0           null      0.0       0.0        0.0       0.0     0.0      0.0       0.0      0.0    0.00      0.0      0.00     0.00    0.00     0.00      0.00     0.00  4
+decoy_strong   T1    0.0     0.0    changed_hub      0.0       0.0        0.0       0.0     0.0      0.0       0.0      0.0    0.00      0.0      0.00     0.00    0.00     0.00      0.00     0.00  4
+decoy_strong   T1    0.0     0.0 changed_nonhub      0.0       0.0        0.0       0.0     0.0      0.0       0.0      0.0    0.00      0.0      0.00     0.00    0.00     0.00      0.00     0.00  4
+decoy_strong   T1    0.0     0.0          decoy      0.0       0.0        0.0       0.0     0.0      0.0       0.0      0.0    0.00      0.0      0.00     0.00    0.00     0.00      0.00     0.00  2
+decoy_strong   T1    0.0     0.0           null      0.0       0.0        0.0       0.0     0.0      0.0       0.0      0.0    0.00      0.0      0.00     0.00    0.00     0.00      0.00     0.00  4
+        mnar   T1    0.4     0.0    changed_hub      0.0       0.0        0.0       0.0     0.0      0.0       0.0      0.0    0.25      0.0      0.25     0.50    0.25     0.00      1.00     0.75  4
+        mnar   T1    0.4     0.0 changed_nonhub      0.0       0.0        0.0       0.0     0.0      0.0       0.0      0.0    0.25      0.0      1.00     0.50    0.75     0.00      1.00     1.00  4
+        mnar   T1    0.4     0.0          decoy      0.0       0.0        0.0       0.0     0.0      0.0       0.0      0.0    0.00      0.0      0.00     0.00    0.00     0.00      0.00     0.00  2
+        mnar   T1    0.4     0.0           null      0.0       0.0        0.0       0.0     0.0      0.0       0.0      0.0    0.00      0.0      0.00     0.00    0.00     0.00      0.00     0.25  4
+        step   T1    0.4     0.0    changed_hub      0.0       0.0        0.0       0.0     0.0      0.0       0.0      0.0    0.00      0.0      0.00     0.00    0.00     0.25      0.50     0.00  4
+        step   T1    0.4     0.0 changed_nonhub      0.0       0.0        0.0       0.0     0.0      0.0       0.0      0.0    0.50      0.0      0.25     0.75    0.50     0.25      0.75     1.00  4
+        step   T1    0.4     0.0          decoy      0.0       0.0        0.0       0.0     0.0      0.0       0.0      0.0    0.00      0.0      0.00     0.00    0.00     0.00      0.00     0.00  2
+        step   T1    0.4     0.0           null      0.0       0.0        0.0       0.0     0.0      0.0       0.0      0.0    0.00      0.0      0.00     0.00    0.00     0.00      0.25     0.00  4

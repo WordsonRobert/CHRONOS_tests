@@ -1,0 +1,24 @@
+{
+  "git_commit": "829ff93abeb7523cb2704fc8ffdd5c6c46aa2f74",
+  "git_dirty": true,
+  "config_sha256": "d6aa1dc7fb8ccebc6225b14e7517d6b5c9726b4130a434462a66b25bd1113853",
+  "inputs": {
+    "work\\lockbox.json": "62329cac55a0bb22e1e03c4bcf3502ebe5c84dd6c320976e21146b3db60109f1",
+    "work\\persons.parquet": "7a204b063215c90169671388015733cab961a39ad9fe1edc564cc6cdc3ab2b99",
+    "work\\res_T0_Banner.parquet": "9224ecbd2d890cf0a0c0c0fc8efeec7dbb15ffe756b7de3ea84060d0e5315730",
+    "work\\res_T0_Diverse.parquet": "11a62fe5c9ec212dcf7fb3d31830a4defe6186d6cce6a1993181889d5c23cbf9",
+    "work\\res_T0_ROSMAP.parquet": "2cfb2244e766b72ed40a6f09952820c1c411edf9207a8fa85130b39f5df2458a"
+  },
+  "created": "2026-11-30T17:04:38+00:00",
+  "stage": 6,
+  "tier": "T0",
+  "design": "pooled",
+  "confirmatory": false,
+  "unlock": false,
+  "alpha": {
+    "primary": 0.05,
+    "secondary": 0.025,
+    "positive_control": 0.05
+  },
+  "n_perm": 2000
+}

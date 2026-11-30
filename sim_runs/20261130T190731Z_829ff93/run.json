@@ -1,0 +1,26 @@
+{
+  "argv": [
+    "C:\\neurohertz_experiments_repo\\CHRONOS_tests\\chronos2\\simulate.py",
+    "--blindspot",
+    "--points",
+    "bs_base_d0.4",
+    "bs_step_d0.4",
+    "bs_mnar_d0.4",
+    "bs_batch_d0.0",
+    "bs_decoy_strong_d0.0",
+    "--reps",
+    "1",
+    "--jobs",
+    "5",
+    "--cpss-pairs",
+    "5",
+    "--n-boot",
+    "50",
+    "--n-perm",
+    "99"
+  ],
+  "git_commit": "829ff93abeb7523cb2704fc8ffdd5c6c46aa2f74",
+  "git_dirty": true,
+  "config_sha256": "e0eb9fc3a58a8772a59d1e6e2d89d28accb50559496b1f62bbcfd039b78efe26",
+  "started_utc": "20261130T190731Z"
+}

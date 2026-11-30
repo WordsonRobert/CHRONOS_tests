@@ -1,0 +1,106 @@
+{
+  "meta": {
+    "git_commit": "829ff93abeb7523cb2704fc8ffdd5c6c46aa2f74",
+    "git_dirty": true,
+    "config_sha256": "3659ad0bd66c68e226afaaa22737f5bf0bc85a971e2f4050d0071e27506f2c75",
+    "inputs": {
+      "work\\lockbox.json": "62329cac55a0bb22e1e03c4bcf3502ebe5c84dd6c320976e21146b3db60109f1",
+      "work\\persons.parquet": "7a204b063215c90169671388015733cab961a39ad9fe1edc564cc6cdc3ab2b99"
+    },
+    "created": "2026-11-30T13:48:38+00:00",
+    "stage": 3,
+    "unlock": false
+  },
+  "data": {
+    "Banner|T0": {
+      "q": 3,
+      "covariates": [
+        "intercept",
+        "sex",
+        "pmi",
+        "apoe4"
+      ],
+      "notes": [
+        "age: unavailable or constant",
+        "apoe4: 1 missing -> mean",
+        "batch: unavailable"
+      ]
+    },
+    "Banner|T1": [
+      "skipped",
+      "age: unavailable or constant",
+      "apoe4: 1 missing -> mean",
+      "batch: unavailable",
+      "cell: unavailable"
+    ],
+    "Banner|T2": [
+      "skipped",
+      "age: unavailable or constant",
+      "apoe4: 1 missing -> mean",
+      "batch: unavailable",
+      "cell: unavailable",
+      "latent: unavailable"
+    ],
+    "Diverse|T0": {
+      "q": 3,
+      "covariates": [
+        "intercept",
+        "sex",
+        "pmi",
+        "apoe4"
+      ],
+      "notes": [
+        "age: unavailable or constant",
+        "pmi: 115 missing -> mean",
+        "apoe4: 62 missing -> mean",
+        "batch: unavailable"
+      ]
+    },
+    "Diverse|T1": [
+      "skipped",
+      "age: unavailable or constant",
+      "pmi: 115 missing -> mean",
+      "apoe4: 62 missing -> mean",
+      "batch: unavailable",
+      "cell: unavailable"
+    ],
+    "Diverse|T2": [
+      "skipped",
+      "age: unavailable or constant",
+      "pmi: 115 missing -> mean",
+      "apoe4: 62 missing -> mean",
+      "batch: unavailable",
+      "cell: unavailable",
+      "latent: unavailable"
+    ],
+    "ROSMAP|T0": {
+      "q": 3,
+      "covariates": [
+        "intercept",
+        "sex",
+        "pmi",
+        "apoe4"
+      ],
+      "notes": [
+        "age: unavailable or constant",
+        "pmi: 2 missing -> mean",
+        "batch: unavailable"
+      ]
+    },
+    "ROSMAP|T1": [
+      "skipped",
+      "age: unavailable or constant",
+      "pmi: 2 missing -> mean",
+      "batch: unavailable",
+      "cell: unavailable"
+    ],
+    "ROSMAP|T2": [
+      "skipped",
+      "age: unavailable or constant",
+      "pmi: 2 missing -> mean",
+      "batch: unavailable",
+      "cell: unavailable",
+      "latent: unavailable"
+    ]
+  }
+}

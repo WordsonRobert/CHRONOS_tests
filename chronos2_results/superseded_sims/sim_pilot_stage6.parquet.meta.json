@@ -1,0 +1,28 @@
+{
+  "git_commit": "829ff93abeb7523cb2704fc8ffdd5c6c46aa2f74",
+  "git_dirty": true,
+  "config_sha256": "3659ad0bd66c68e226afaaa22737f5bf0bc85a971e2f4050d0071e27506f2c75",
+  "inputs": {
+    "chronos2_results\\edges_T0.parquet": "4e793059c4f938745811eeb84a0ce4131ebe08bcc576571be32243dbe4c90390",
+    "work\\persons.parquet": "7a204b063215c90169671388015733cab961a39ad9fe1edc564cc6cdc3ab2b99"
+  },
+  "created": "2026-11-30T15:12:46+00:00",
+  "stage": 10,
+  "kind": "pilot",
+  "reps": 30,
+  "n_perm": 999,
+  "truth_edges": 150,
+  "hub": "LRP1",
+  "decoy": [
+    "SEC13",
+    "SEC16A",
+    "IDE",
+    "PLG",
+    "SORT1",
+    "LRP1",
+    "ADAM10",
+    "ECE1",
+    "SNX6",
+    "MAP2K3"
+  ]
+}

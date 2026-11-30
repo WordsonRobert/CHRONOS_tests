@@ -1,0 +1,11 @@
+{
+  "git_commit": "829ff93abeb7523cb2704fc8ffdd5c6c46aa2f74",
+  "git_dirty": true,
+  "config_sha256": "3659ad0bd66c68e226afaaa22737f5bf0bc85a971e2f4050d0071e27506f2c75",
+  "inputs": {
+    "work\\persons.parquet": "7a204b063215c90169671388015733cab961a39ad9fe1edc564cc6cdc3ab2b99"
+  },
+  "created": "2026-11-30T13:55:56+00:00",
+  "stage": "4-mnar",
+  "tier": "T0"
+}

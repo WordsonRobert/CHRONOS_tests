@@ -1,0 +1,36 @@
+run folder: C:\neurohertz_experiments_repo\CHRONOS_tests\sim_runs\20261130T193332Z_829ff93
+truth: 72 proteins, 150 stable edges, hub=LRP1, decoy=['ADAM17', 'APBA2', 'COPB1', 'COPG2', 'ECE1', 'EIF2S1', 'MAP2K3', 'MAPK14', 'SEC13', 'SEC24D'] [10 decoys (71 eligible, 10 wanted; 9 have static edges; tested pairs: ['ADAM17-APBA2 (no edge)', 'ADAM17-COPB1 (no edge)'])]
+marginal-r ceiling 0.95; exceptions: ['AP2A1-AP2B1 base r 0.950 -> ceiling 0.960']
+truth shrink 0.0; max achievable d_rho per edge (alone), quantiles 10/25/50/75/90: [0.091, 0.167, 0.288, 0.555, 0.837]
+10 MDC datasets on 10 workers
+[mdc rep 5] k=1: LRP1-SEC24C 0.384->0.147
+  mdc5: 2.6s
+  1/10 (16s)
+[mdc rep 0] k=1: COPA-OSBP 0.268->0.268
+  mdc0: 2.7s
+  2/10 (16s)
+[mdc rep 2] k=1: LRP1-VPS35 0.194->0.108
+  mdc2: 2.7s
+  3/10 (16s)
+[mdc rep 8] k=1: TMED10-TMED2 0.383->0.285
+  mdc8: 2.7s
+  4/10 (16s)
+[mdc rep 6] k=1: BIN1-GGA3 0.218->0.101
+  mdc6: 2.7s
+  5/10 (16s)
+[mdc rep 3] k=1: RAB1A-RAB1B 0.113->0.113
+  mdc3: 2.8s
+  6/10 (16s)
+[mdc rep 4] k=2 (zero): COPE-COPG1 0.000->0.000, HSPA5-LRP1 0.000->0.000
+  mdc4: 2.8s
+  7/10 (16s)
+[mdc rep 7] k=2: COPE-LRP1 0.210->0.210, AP2B1-GGA1 0.024->0.016
+  mdc7: 2.9s
+  8/10 (16s)
+[mdc rep 9] k=2: LRP1-SORL1 0.242->0.242, CLU-PLG 0.128->0.128
+  mdc9: 2.9s
+  9/10 (16s)
+[mdc rep 1] k=2: HSPA9-RAB1A 0.386->0.126, SAR1A-TMED10 0.162->0.000
+  mdc1: 3.0s
+  10/10 (16s)
+done: 74 tested edges, 0 rejected datasets, 17s -> C:\neurohertz_experiments_repo\CHRONOS_tests\sim_runs\20261130T193332Z_829ff93

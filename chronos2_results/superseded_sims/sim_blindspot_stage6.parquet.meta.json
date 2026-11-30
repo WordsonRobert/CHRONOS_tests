@@ -1,0 +1,20 @@
+{
+  "git_commit": "829ff93abeb7523cb2704fc8ffdd5c6c46aa2f74",
+  "git_dirty": true,
+  "config_sha256": "9c565ff966e3200c587d14b81c33451ccfd478aece95500385c3b62854da160f",
+  "inputs": {
+    "work\\persons.parquet": "7a204b063215c90169671388015733cab961a39ad9fe1edc564cc6cdc3ab2b99"
+  },
+  "created": "2026-11-30T18:56:05+00:00",
+  "stage": 10,
+  "kind": "blindspot",
+  "reps": 1,
+  "n_perm": 99,
+  "families": [
+    20,
+    8,
+    4,
+    1
+  ],
+  "lockbox_frac": 0.2
+}
