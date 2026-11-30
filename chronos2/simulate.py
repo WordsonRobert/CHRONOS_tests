@@ -567,8 +567,8 @@ def _job(args):
     try:
         if power:
             rows = run_one(_W["cfg"], _W["world"], dp, rep, n_perm, pooled=True, tiers=("T1",), **kw)
-        else:
-            rows = run_one(_W["cfg"], _W["world"], dp, rep, n_perm, **kw)
+        else:                            # pilot: both tiers, both Stage 6 designs (pooled = adopted design)
+            rows = run_one(_W["cfg"], _W["world"], dp, rep, n_perm, pooled=True, **kw)
     except DatasetRejected as e:
         logs.append(f"[{dp['id']} rep {rep}] DATASET REJECTED: {e}")
         rows = [{"design": dp["id"], "rep": rep, **{k: v for k, v in dp.items() if k != "id"},
@@ -576,13 +576,26 @@ def _job(args):
     return rows, dp["id"], rep, time.time() - t0, logs, {v: os.environ.get(v) for v in BLAS_VARS}
 
 
-def summarise(df):
-    st = df[df.kind == "static"].groupby(["design", "tier", "d_rho", "n_mult", "latent"]).agg(
-        precision=("precision", "mean"), recall=("recall", "mean"), fdp=("fdp", "mean"),
-        coverage=("coverage", "mean"), selected=("selected", "mean")).reset_index()
-    e = df[df.kind.isin(EDGE_KINDS)].groupby(["tier", "d_rho", "n_mult", "latent", "kind"]).agg(
-        pass_disc=("pass_disc", "mean"), pass_both=("pass_both", "mean"),
-        nominal=("p_disc_nominal", "mean"), n=("pass_disc", "size")).reset_index()
+def summarise(df, alpha=0.05, n_secondary=3):
+    """Static (Stage 4) recovery per design point, and Stage 6 pass rates per edge kind: the original
+    Diverse-only design (alpha 0.05/20, + replication) and the adopted pooled design (primary alpha,
+    secondary alpha / n_secondary; no gate)."""
+    s = df[df.kind == "static"].copy()
+    agg = dict(precision=("precision", "mean"), recall=("recall", "mean"), fdp=("fdp", "mean"),
+               coverage=("coverage", "mean"), selected=("selected", "mean"),
+               d_rho_achieved=("d_rho_achieved_mean", "mean"))
+    if "cpss_stable" in s:
+        s["cpss_fp"] = s.cpss_stable - s.cpss_tp
+        agg.update(cpss_stable=("cpss_stable", "mean"), cpss_tp=("cpss_tp", "mean"), cpss_fp=("cpss_fp", "mean"),
+                   cpss_fits=("cpss_fits", "sum"), cpss_fits_warned=("cpss_fits_warned", "sum"))
+    st = s.groupby(["design", "tier", "d_rho", "n_mult", "latent"]).agg(**agg).reset_index()
+    e = df[df.kind.isin(EDGE_KINDS)].copy()
+    e["pool_primary"] = e.p_pool <= alpha
+    e["pool_secondary"] = e.p_pool <= alpha / n_secondary
+    e = e.groupby(["tier", "d_rho", "n_mult", "latent", "kind"]).agg(
+        d_rho_edge=("d_rho_edge", "mean"), div_pass=("pass_disc", "mean"), div_pass_rep=("pass_both", "mean"),
+        div_nominal=("p_disc_nominal", "mean"), pool_primary=("pool_primary", "mean"),
+        pool_secondary=("pool_secondary", "mean"), n=("pass_disc", "size")).reset_index()
     return st, e
 
 
