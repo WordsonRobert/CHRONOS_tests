@@ -1,0 +1,28 @@
+{
+  "git_commit": "e2864121ad43c2f36cf4edc51472995de28d2a3d",
+  "git_dirty": false,
+  "config_sha256": "fc19e32fa34dad9f97a84f8723489408150aafcc01a00e569ddcd6065c48948a",
+  "inputs": {
+    "chronos2_results\\edges_T0.parquet": "4e793059c4f938745811eeb84a0ce4131ebe08bcc576571be32243dbe4c90390",
+    "work\\persons.parquet": "7a204b063215c90169671388015733cab961a39ad9fe1edc564cc6cdc3ab2b99"
+  },
+  "created": "2026-11-30T23:15:12+00:00",
+  "stage": 10,
+  "kind": "pilot",
+  "reps": 30,
+  "n_perm": 999,
+  "truth_edges": 150,
+  "hub": "LRP1",
+  "decoy": [
+    "ADAM17",
+    "APBA2",
+    "COPB1",
+    "COPG2",
+    "ECE1",
+    "EIF2S1",
+    "MAP2K3",
+    "MAPK14",
+    "SEC13",
+    "SEC24D"
+  ]
+}

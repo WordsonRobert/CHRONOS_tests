@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "C:\\neurohertz_experiments_repo\\CHRONOS_tests\\chronos2\\simulate.py",
+    "--pilot",
+    "--reps",
+    "30",
+    "--jobs",
+    "10",
+    "--cpss-pairs",
+    "50",
+    "--label",
+    "pilot rerun: PD margin, decoy rule, fixed-alpha CPSS"
+  ],
+  "git_commit": "e2864121ad43c2f36cf4edc51472995de28d2a3d",
+  "git_dirty": false,
+  "config_sha256": "fc19e32fa34dad9f97a84f8723489408150aafcc01a00e569ddcd6065c48948a",
+  "started_utc": "20261130T211303Z",
+  "label": "pilot rerun: PD margin, decoy rule, fixed-alpha CPSS",
+  "truth_shrink": 0.0
+}

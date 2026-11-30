@@ -86,3 +86,42 @@ beyond the largest Δρ simulated.
 1–5 Braak span with 80% power at α 0.05. The CI's upper end is censored at the simulated maximum of 0.4.
 Secondary edges at α 0.05/3 do not reach 80% power within Δρ ≤ 0.4. The superseded "0.4" was roughly right in
 size but was produced by an artefact (the diagonal load); this study replaces it.
+
+## 20-point pilot rerun, 2026-11-30, commit e286412
+
+`../sim_runs/20261130T211303Z_e286412/`. 20 design points × 30 reps = 600 datasets, both tiers, CPSS at 50
+complementary pairs, 999 permutations. Nominal Δρ is {0, 0.1, …, 0.4} × n {1×, 2×} × latent {off, on}, with 8
+planted edges per dataset. 0 datasets were rejected, and 0 of 390,438 graphical-lasso fits had convergence
+warnings. Stage 6 is scored under both the original Diverse-only design and the adopted pooled design.
+
+* **Planted changes are mostly shrunk.** With 8 planted edges, the positive-definiteness margin shrinks most of
+  them: the mean achieved Δρ is 0.07–0.13 at every nominal value from 0.1 to 0.4, and 27% are shrunk to 0.
+  Read Stage 6 power against the *achieved* Δρ.
+* **Pooled Stage 6, primary α 0.05** (T1, no latent factors), power by achieved Δρ:
+
+  | n | 0–0.05 | 0.05–0.1 | 0.1–0.2 | 0.2–0.3 | > 0.3 |
+  |---|---|---|---|---|---|
+  | 1× (real) | 0.06 | 0.10 | 0.18 | 0.38 | 0.73 |
+  | 2× | 0.03 | 0.14 | 0.44 | 0.84 | 0.94 |
+
+  This agrees with the MDC study (Δρ about 0.37 for 80% power at the real n). At twice the n it is about 0.2–0.25.
+* **Stage 6 false-positive rate** (edges with no planted change; about 2,800 per tier × latent):
+  * pooled, α 0.05: 0.047–0.053; α 0.05/3: 0.017–0.019;
+  * Diverse-only, nominal α 0.05: 0.044–0.058;
+  * calibrated with and without latent factors.
+* **Stage 4 BH-FDR edge selection does not control the FDR.** The mean false-discovery proportion (FDP) is
+  above the 0.05 target everywhere:
+
+  | | No latent factors, n 1× | No latent factors, n 2× | Latent factors on, n 1× | Latent factors on, n 2× |
+  |---|---|---|---|---|
+  | T1 | 0.10 | 0.18 | 0.36 | 0.57 |
+  | T0 | 0.24 | 0.33 | 0.44 | 0.62 |
+
+  The FDP grows with n, which points to small non-zero partial correlations between non-edges in the generated
+  data, not to a p-value calibration fault. Unmodelled latent factors make it much worse. The likely sources
+  are the copula map to the real marginals and, in T0, the covariates. **Open; diagnose before the full sweep.**
+* **CPSS stable edges (π ≥ 0.9):**
+  * T1, no latent factors: about 25–34 stable edges per dataset, of which 2.2–4.2 are false; precision about 0.88–0.91.
+  * With latent factors: 4.0–7.7 false.
+  * The Meinshausen–Bühlmann bound at q 50, threshold 0.9 and 2,556 pairs is about 1.2, so the bound is
+    exceeded by 2–3×. The mean CI coverage of unchanged edges is 0.95 at T1 without latent factors and 0.83–0.89 with them.
