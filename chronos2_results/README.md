@@ -125,3 +125,31 @@ warnings. Stage 6 is scored under both the original Diverse-only design and the 
   * With latent factors: 4.0–7.7 false.
   * The Meinshausen–Bühlmann bound at q 50, threshold 0.9 and 2,556 pairs is about 1.2, so the bound is
     exceeded by 2–3×. The mean CI coverage of unchanged edges is 0.95 at T1 without latent factors and 0.83–0.89 with them.
+
+## Stage 4 FDR overshoot: diagnosis (2026-12-01)
+
+`diagnostics/fdr_ablation.py` → `diagnostics/fdr_ablation.csv`. Run at commit 203d0a0 with no planted stage
+change and no latent factors, 30 datasets per cell, the same random draws in every condition. Each condition
+switches parts of the generator off. FDP is the mean false-discovery proportion of BH-FDR selection, target 0.05.
+
+| Condition | T0 1× | T0 2× | T1 1× | T1 2× |
+|---|---|---|---|---|
+| full generator | 0.239 | 0.328 | 0.094 | 0.171 |
+| no decoy composition loading | **0.044** | **0.047** | **0.047** | **0.046** |
+| no copula (Gaussian marginals) | 0.235 | 0.321 | 0.093 | 0.169 |
+| no real missingness | 0.245 | 0.329 | 0.095 | 0.173 |
+| no decoy loading, no copula | 0.037 | 0.031 | 0.035 | 0.033 |
+| Gaussian only (all three off) | 0.033 | 0.028 | 0.033 | 0.029 |
+
+* **The cause is the decoy composition variable.** The generator adds `0.6 u` to the 10 decoy proteins, which is
+  a shared hidden factor that the truth graph leaves out. In the full generator, 27–51 of the 32–59 false edges
+  at T0 touch a decoy protein, and 7–19 of the 11–25 at T1. The remaining false edges (about 4–8) are the same
+  as without the loading. T1 adjusts for a noisy proxy of `u` and removes about 75% of these edges; what is
+  left grows with n.
+* **Stage 4 inference is calibrated when the data match the model.** Without the loading, FDP is 0.044–0.047,
+  and the share of true non-edges with p < 0.05 is 0.040. Neither the copula map to the real marginals nor the
+  missingness matters.
+* **Interpretation.** This is not a fault in Stage 4. The simulated truth is missing the dependence the
+  generator itself creates. The same holds for the latent-factor cells (FDP 0.36–0.62). Both are real blind
+  spots: an unmeasured composition or confounding factor creates edges that a GGM will find, and the FDR
+  cut-off cannot protect against it.
