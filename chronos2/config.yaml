@@ -149,6 +149,27 @@ simulate:
     spline_df: 4
     n_boot: 1000
   sample_r_tolerance: 0.02
+  composition:              # decoy composition variable u (see generate): loading on the decoy proteins
+    loading: 0.6
+    loading_strong: 1.2       # scenario decoy_strong
+    proxy_sd: 0.5             # proxy noise when no reliability is set (pilot, power, MDC runs)
+    proxy_sd_strong: 1.0
+  latent_k: 2                 # latent factors (scenario latent on)
+  latent_load_sd: 0.3         # panel loadings ~ N(0, sd) x latent strength
+  rest:                       # rest-of-proteome block: loads on the latent factors; T2 estimates them by PCA
+    n: 150
+    load_sd: 0.5
+  truth_b:                    # truth B: population partial correlations under the tier's adjustment set
+    threshold: 0.02           # edge present if |rho_pop| >= threshold
+    thresholds: [0.01, 0.02, 0.05]
+  sweep:                      # full sweep (--sweep)
+    reps: 100
+    latent: [0, 1]
+    reliability: [0.5, 0.7, 0.9]   # composition proxy: Var(u) / Var(u_obs), per cohort
+    k_min: 1
+    k_max: 2
+    hub_frac: 0.5
+    p_zero: 0.15              # datasets with every planted change set to 0
 
 # ---- Stage 6 ----
 stage6:
