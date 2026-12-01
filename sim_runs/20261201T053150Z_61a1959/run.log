@@ -1,0 +1,84 @@
+run folder: C:\neurohertz_experiments_repo\CHRONOS_tests\sim_runs\20261201T053150Z_61a1959
+truth: 72 proteins, 150 stable edges, hub=LRP1, decoy=['ADAM17', 'APBA2', 'COPB1', 'COPG2', 'ECE1', 'EIF2S1', 'MAP2K3', 'MAPK14', 'SEC13', 'SEC24D'] [10 decoys (71 eligible, 10 wanted; 9 have static edges; tested pairs: ['ADAM17-APBA2 (no edge)', 'ADAM17-COPB1 (no edge)'])]
+marginal-r ceiling 0.95; exceptions: ['AP2A1-AP2B1 base r 0.950 -> ceiling 0.960']
+  base: 539s
+  batch: 539s
+  flip: 552s
+  step: 665s
+  decoy_strong: 646s
+  base + copula: 668s
+  batch + copula: 672s
+  decoy_strong + copula: 663s
+        scen  copula tier  cohort      n  k_hat  max_abs_diff  mean_abs_diff   rmse  se_expected  n_edges_B  n_class_diff  n_class_diff_far
+        base   False   T0  Banner 200000    NaN        0.0094         0.0018 0.0023       0.0022        901            68                 0
+        base   False   T0 Diverse 200000    NaN        0.0083         0.0018 0.0023       0.0022        901            66                 0
+        base   False   T0  ROSMAP 200000    NaN        0.0084         0.0018 0.0022       0.0022        901            72                 0
+        base   False   T1  Banner 200000    NaN        0.0095         0.0018 0.0023       0.0022        899            72                 0
+        base   False   T1 Diverse 200000    NaN        0.0082         0.0018 0.0023       0.0022        899            76                 0
+        base   False   T1  ROSMAP 200000    NaN        0.0083         0.0018 0.0022       0.0022        895            78                 0
+        base   False   T2  Banner 200000    2.0        0.0095         0.0018 0.0023       0.0022        402            26                 0
+        base   False   T2 Diverse 200000    2.0        0.0083         0.0018 0.0023       0.0022        402            27                 0
+        base   False   T2  ROSMAP 200000    2.0        0.0082         0.0018 0.0022       0.0022        401            33                 0
+       batch   False   T0  Banner 200000    NaN        0.0082         0.0018 0.0022       0.0022       1462            73                 0
+       batch   False   T0 Diverse 200000    NaN        0.0080         0.0018 0.0023       0.0022       1477            80                 0
+       batch   False   T0  ROSMAP 200000    NaN        0.0069         0.0017 0.0022       0.0022       1529            82                 0
+       batch   False   T1  Banner 200000    NaN        0.0082         0.0018 0.0022       0.0022       1453            73                 0
+       batch   False   T1 Diverse 200000    NaN        0.0076         0.0018 0.0023       0.0022       1462            81                 0
+       batch   False   T1  ROSMAP 200000    NaN        0.0069         0.0017 0.0022       0.0022       1517            77                 0
+       batch   False   T2  Banner 200000    2.0        0.0078         0.0018 0.0022       0.0022       1196            95                 0
+       batch   False   T2 Diverse 200000    2.0        0.0073         0.0018 0.0023       0.0022       1300            76                 0
+       batch   False   T2  ROSMAP 200000    2.0        0.0070         0.0018 0.0022       0.0022       1314            77                 0
+        flip   False   T0  Banner 200000    NaN        0.0086         0.0018 0.0022       0.0022       1031            75                 0
+        flip   False   T0 Diverse 200000    NaN        0.0081         0.0018 0.0022       0.0022       1050            66                 0
+        flip   False   T0  ROSMAP 200000    NaN        0.0084         0.0017 0.0022       0.0022       1038            67                 0
+        flip   False   T1  Banner 200000    NaN        0.0086         0.0018 0.0022       0.0022       1020            77                 0
+        flip   False   T1 Diverse 200000    NaN        0.0081         0.0018 0.0022       0.0022       1037            67                 0
+        flip   False   T1  ROSMAP 200000    NaN        0.0084         0.0017 0.0022       0.0022       1022            69                 0
+        flip   False   T2  Banner 200000    2.0        0.0082         0.0018 0.0022       0.0022        381            37                 0
+        flip   False   T2 Diverse 200000    2.0        0.0080         0.0018 0.0022       0.0022        385            30                 0
+        flip   False   T2  ROSMAP 200000    2.0        0.0082         0.0018 0.0022       0.0022        379            27                 0
+        step   False   T0  Banner 200000    NaN        0.0082         0.0018 0.0023       0.0022        901            62                 0
+        step   False   T0 Diverse 200000    NaN        0.0071         0.0018 0.0022       0.0022        901            68                 0
+        step   False   T0  ROSMAP 200000    NaN        0.0082         0.0019 0.0023       0.0022        901            62                 0
+        step   False   T1  Banner 200000    NaN        0.0083         0.0018 0.0023       0.0022        885            59                 0
+        step   False   T1 Diverse 200000    NaN        0.0073         0.0018 0.0022       0.0022        885            70                 0
+        step   False   T1  ROSMAP 200000    NaN        0.0082         0.0019 0.0023       0.0022        883            60                 0
+        step   False   T2  Banner 200000    2.0        0.0081         0.0018 0.0023       0.0022        374            38                 0
+        step   False   T2 Diverse 200000    2.0        0.0076         0.0018 0.0022       0.0022        373            35                 0
+        step   False   T2  ROSMAP 200000    2.0        0.0079         0.0019 0.0023       0.0022        373            30                 0
+decoy_strong   False   T0  Banner 200000    NaN        0.0075         0.0018 0.0022       0.0022        681            54                 0
+decoy_strong   False   T0 Diverse 200000    NaN        0.0080         0.0018 0.0023       0.0022        684            49                 0
+decoy_strong   False   T0  ROSMAP 200000    NaN        0.0073         0.0018 0.0022       0.0022        685            51                 0
+decoy_strong   False   T1  Banner 200000    NaN        0.0076         0.0018 0.0022       0.0022        680            53                 0
+decoy_strong   False   T1 Diverse 200000    NaN        0.0080         0.0018 0.0023       0.0022        682            48                 0
+decoy_strong   False   T1  ROSMAP 200000    NaN        0.0073         0.0018 0.0022       0.0022        683            50                 0
+decoy_strong   False   T2  Banner 200000    2.0        0.0086         0.0018 0.0023       0.0022        391            22                 0
+decoy_strong   False   T2 Diverse 200000    2.0        0.0086         0.0018 0.0023       0.0022        391            23                 0
+decoy_strong   False   T2  ROSMAP 200000    2.0        0.0074         0.0018 0.0022       0.0022        387            18                 0
+        base    True   T0  Banner 200000    NaN        0.0075         0.0018 0.0022       0.0022        931            54                 0
+        base    True   T0 Diverse 200000    NaN        0.0083         0.0018 0.0023       0.0022        926            69                 0
+        base    True   T0  ROSMAP 200000    NaN        0.0102         0.0018 0.0023       0.0022        928            70                 0
+        base    True   T1  Banner 200000    NaN        0.0075         0.0018 0.0022       0.0022        927            55                 0
+        base    True   T1 Diverse 200000    NaN        0.0082         0.0018 0.0023       0.0022        917            75                 0
+        base    True   T1  ROSMAP 200000    NaN        0.0101         0.0018 0.0023       0.0022        914            66                 0
+        base    True   T2  Banner 200000    2.0        0.0072         0.0018 0.0022       0.0022        422            30                 0
+        base    True   T2 Diverse 200000    2.0        0.0084         0.0018 0.0023       0.0022        433            32                 0
+        base    True   T2  ROSMAP 200000    2.0        0.0092         0.0018 0.0023       0.0022        389            25                 0
+       batch    True   T0  Banner 200000    NaN        0.0091         0.0018 0.0023       0.0022       1437            91                 0
+       batch    True   T0 Diverse 200000    NaN        0.0090         0.0018 0.0023       0.0022       1522            66                 0
+       batch    True   T0  ROSMAP 200000    NaN        0.0085         0.0019 0.0024       0.0022       1447            77                 0
+       batch    True   T1  Banner 200000    NaN        0.0090         0.0018 0.0023       0.0022       1427            90                 0
+       batch    True   T1 Diverse 200000    NaN        0.0089         0.0018 0.0023       0.0022       1521            62                 0
+       batch    True   T1  ROSMAP 200000    NaN        0.0085         0.0019 0.0024       0.0022       1414            80                 0
+       batch    True   T2  Banner 200000    2.0        0.0083         0.0018 0.0023       0.0022       1250            88                 0
+       batch    True   T2 Diverse 200000    2.0        0.0094         0.0018 0.0023       0.0022       1374            83                 0
+       batch    True   T2  ROSMAP 200000    2.0        0.0091         0.0019 0.0024       0.0022       1221            98                 0
+decoy_strong    True   T0  Banner 200000    NaN        0.0099         0.0017 0.0022       0.0022        943            65                 0
+decoy_strong    True   T0 Diverse 200000    NaN        0.0079         0.0018 0.0022       0.0022        929            66                 0
+decoy_strong    True   T0  ROSMAP 200000    NaN        0.0073         0.0018 0.0022       0.0022        924            63                 0
+decoy_strong    True   T1  Banner 200000    NaN        0.0098         0.0017 0.0022       0.0022        940            65                 0
+decoy_strong    True   T1 Diverse 200000    NaN        0.0078         0.0018 0.0022       0.0022        927            65                 0
+decoy_strong    True   T1  ROSMAP 200000    NaN        0.0074         0.0018 0.0022       0.0022        920            69                 0
+decoy_strong    True   T2  Banner 200000    2.0        0.0094         0.0018 0.0022       0.0022        395            26                 0
+decoy_strong    True   T2 Diverse 200000    2.0        0.0082         0.0018 0.0022       0.0022        381            28                 0
+decoy_strong    True   T2  ROSMAP 200000    2.0        0.0070         0.0018 0.0022       0.0022        382            23                 0

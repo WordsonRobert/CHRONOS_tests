@@ -1,0 +1,12 @@
+{
+  "git_commit": "61a1959794de9fbcb261bfae2ff4a08481047b09",
+  "git_dirty": false,
+  "config_sha256": "10f69acbb0e7f240934d973132c9640d4304edeee4951001758c2ad7a8e72a11",
+  "inputs": {
+    "work\\persons.parquet": "7a204b063215c90169671388015733cab961a39ad9fe1edc564cc6cdc3ab2b99"
+  },
+  "created": "2026-12-01T06:54:22+00:00",
+  "stage": 10,
+  "kind": "truth_b_validation",
+  "n": 200000
+}

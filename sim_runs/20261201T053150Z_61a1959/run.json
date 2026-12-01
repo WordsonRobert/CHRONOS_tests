@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "C:\\neurohertz_experiments_repo\\CHRONOS_tests\\chronos2\\simulate.py",
+    "--validate-truth-b",
+    "--mc-n",
+    "200000",
+    "--label",
+    "truth B validation, Monte Carlo n=200,000 per cohort"
+  ],
+  "git_commit": "61a1959794de9fbcb261bfae2ff4a08481047b09",
+  "git_dirty": false,
+  "config_sha256": "10f69acbb0e7f240934d973132c9640d4304edeee4951001758c2ad7a8e72a11",
+  "started_utc": "20261201T053150Z",
+  "label": "truth B validation, Monte Carlo n=200,000 per cohort",
+  "truth_shrink": 0.0
+}
